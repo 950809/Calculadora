@@ -65,20 +65,6 @@
             color: #f0f6fc;
             font-size: 15px;
         }
-        .checkbox-container {
-            display: flex;
-            align-items: center;
-            margin-top: 12px;
-            background: rgba(88, 166, 255, 0.05);
-            padding: 8px;
-            border-radius: 6px;
-            border: 1px dashed rgba(88, 166, 255, 0.2);
-        }
-        .checkbox-container input {
-            width: auto;
-            margin: 0 10px 0 0;
-            transform: scale(1.2);
-        }
         button {
             width: 100%;
             color: white;
@@ -120,8 +106,6 @@
             position: relative;
         }
         .item-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 6px; border-bottom: 1px solid #21262d; padding-bottom: 4px; }
-        .badge-test { background: #8b949e; color: #0d1117; padding: 1px 4px; border-radius: 4px; font-size: 10px; }
-        .badge-live { background: #238636; color: white; padding: 1px 4px; border-radius: 4px; font-size: 10px; }
         
         .settle-zone { margin-top: 8px; display: flex; gap: 5px; flex-wrap: wrap; }
         .settle-btn { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; padding: 4px 8px; font-size: 11px; border-radius: 4px; cursor: pointer; flex: 1; text-align: center; }
@@ -140,6 +124,7 @@
 <div class="container">
     <h2>Calculadora de Arbitraje</h2>
     
+    <!-- Balance Acumulado -->
     <div class="stats-box">
         <span>Banca Real Neto: <b id="stat-banca">0.00</b></span>
         <span>Apuestas Activas: <b id="stat-activas" style="color:#e3b341;">0</b></span>
@@ -170,11 +155,6 @@
         <input type="number" id="c3" step="any" inputmode="decimal">
     </div>
 
-    <div class="checkbox-container">
-        <input type="checkbox" id="modoPrueba">
-        <label for="modoPrueba" style="margin:0; display:inline; color:#58a6ff; font-size:14px; cursor:pointer;">🧪 Activar Modo Prueba (Simulación)</label>
-    </div>
-
     <button class="button btn-calc" onclick="calcularArbitraje()">Calcular Distribución</button>
 
     <div id="resultado" class="result-box"></div>
@@ -185,10 +165,8 @@
 </div>
 
 <script>
-// Memoria temporal de la última apuesta válida calculada
 let ultimaApuestaCalculada = null;
 
-// Cargar historial al abrir la página
 document.addEventListener("DOMContentLoaded", () => {
     actualizarPantallaHistorial();
 });
@@ -222,7 +200,6 @@ function calcularArbitraje() {
     const C1 = parseFloat(document.getElementById('c1').value);
     const C2 = parseFloat(document.getElementById('c2').value);
     const C3 = parseFloat(document.getElementById('c3').value);
-    const esPrueba = document.getElementById('modoPrueba').checked;
     const resultDiv = document.getElementById('resultado');
     const btnGuardar = document.getElementById('btnGuardar');
 
@@ -275,7 +252,6 @@ function calcularArbitraje() {
     `;
     resultDiv.innerHTML = html;
 
-    // Guardar estructura temporalmente
     ultimaApuestaCalculada = {
         id: Date.now(),
         tipo: mercado,
@@ -283,8 +259,7 @@ function calcularArbitraje() {
         cuotas: { c1: C1, c2: C2, c3: C3 },
         apuestas: { a1, a2, a3 },
         gananciaEsperada: ganancia,
-        esPrueba: esPrueba,
-        estado: "Pendiente", // Ganó Opcion 1, Ganó Opcion 2, Ganó Opcion 3, Empate Perdido
+        estado: "Pendiente",
         resultadoReal: null
     };
 }
@@ -342,33 +317,25 @@ function actualizarPantallaHistorial() {
         let balanceItem = 0;
 
         if (item.estado === "Pendiente") {
-            textoEstado = "<span class='status-pending'>Pendiente de Juego</span>";
-            if (!item.esPrueba) activas++;
+            textoEstado = "<span class='status-pending'>Pendiente</span>";
+            activas++;
         } else {
-            // Calcular balance real neto final
-            if (item.esPrueba) {
-                textoEstado = `<span class='status-win'>Finalizado (Simulación)</span>`;
-                balanceItem = 0; // Al ser prueba no suma al balance
+            if (item.resultadoReal === "op1") {
+                balanceItem = (item.apuestas.a1 * item.cuotas.c1) - item.presupuesto;
+            } else if (item.resultadoReal === "op2") {
+                balanceItem = (item.apuestas.a2 * item.cuotas.c2) - item.presupuesto;
+            } else if (item.resultadoReal === "op3" && item.tipo === "3vias") {
+                balanceItem = (item.apuestas.a3 * item.cuotas.c3) - item.presupuesto;
             } else {
-                // Lógica de liquidación real
-                if (item.resultadoReal === "op1") {
-                    balanceItem = (item.apuestas.a1 * item.cuotas.c1) - item.presupuesto;
-                } else if (item.resultadoReal === "op2") {
-                    balanceItem = (item.apuestas.a2 * item.cuotas.c2) - item.presupuesto;
-                } else if (item.resultadoReal === "op3" && item.tipo === "3vias") {
-                    balanceItem = (item.apuestas.a3 * item.cuotas.c3) - item.presupuesto;
-                } else {
-                    // Si cayó un resultado no cubierto (ejemplo: empate en mercado 2vias)
-                    balanceItem = -item.presupuesto;
-                }
-                
-                bancaReal += balanceItem;
-                
-                if (balanceItem >= 0) {
-                    textoEstado = `<span class='status-win'>Ganado (+${balanceItem.toFixed(2)})</span>`;
-                } else {
-                    textoEstado = `<span class='status-loss'>Perdido (${balanceItem.toFixed(2)})</span>`;
-                }
+                balanceItem = -item.presupuesto;
+            }
+            
+            bancaReal += balanceItem;
+            
+            if (balanceItem >= 0) {
+                textoEstado = `<span class='status-win'>Ganado (+${balanceItem.toFixed(2)})</span>`;
+            } else {
+                textoEstado = `<span class='status-loss'>Perdido (${balanceItem.toFixed(2)})</span>`;
             }
         }
 
@@ -383,10 +350,10 @@ function actualizarPantallaHistorial() {
         if (item.estado === "Pendiente") {
             zonaAccion = `
                 <div class="settle-zone">
-                    <span style="display:block; width:100%; font-size:11px; margin-bottom:2px; color:#8b949e;">¿Quién ganó en el juego real?</span>
+                    <span style="display:block; width:100%; font-size:11px; margin-bottom:2px; color:#8b949e;">Marcar resultado real (Cierra y suma a Banca):</span>
                     <button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op1')">Opción 1</button>
                     <button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op2')">Opción 2</button>
-                    ${item.tipo === "3vias" ? `<button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op3')">Empate</button>` : `<button class="settle-btn" style="color:#ff7b72;" onclick="liquidarApuesta(${item.id}, 'fallo')">Otro (Empate)</button>`}
+                    ${item.tipo === "3vias" ? `<button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op3')">Empate</button>` : `<button class="settle-btn" style="color:#ff7b72;" onclick="liquidarApuesta(${item.id}, 'fallo')">Otro</button>`}
                 </div>
             `;
         }
@@ -394,7 +361,7 @@ function actualizarPantallaHistorial() {
         div.innerHTML = `
             <div class="item-header">
                 <span>Inversión: ${item.presupuesto.toFixed(2)}</span>
-                <span class="${item.esPrueba ? 'badge-test' : 'badge-live'}">${item.esPrueba ? 'PRUEBA' : 'REAL'}</span>
+                <span style="color: #8b949e;">Esp. +${item.gananciaEsperada.toFixed(2)}</span>
             </div>
             <div><b>Distribución:</b> ${subDetalle}</div>
             <div style="margin-top: 4px; display:flex; justify-content:space-between; align-items:center;">
@@ -406,7 +373,6 @@ function actualizarPantallaHistorial() {
         contenedor.appendChild(div);
     });
 
-    // Actualizar caja superior de estadísticas globales
     document.getElementById("stat-banca").innerText = bancaReal.toFixed(2);
     document.getElementById("stat-activas").innerText = activas;
 }

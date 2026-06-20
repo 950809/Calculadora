@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora y Gestor de Arbitraje Pro</title>
+    <title>Calculadora de Arbitraje Personalizada</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -54,7 +54,7 @@
             color: #8b949e;
             font-size: 13px;
         }
-        select, input {
+        input {
             width: 100%;
             padding: 10px;
             margin-top: 5px;
@@ -89,10 +89,9 @@
         }
         .success { background-color: rgba(35, 134, 54, 0.12); color: #56d364; border: 1px solid rgba(35, 134, 54, 0.3); }
         .danger { background-color: rgba(248, 81, 73, 0.12); color: #ff7b72; border: 1px solid rgba(248, 81, 73, 0.3); }
+        .info-box { background-color: rgba(56, 139, 253, 0.1); color: #58a6ff; border: 1px solid rgba(56, 139, 253, 0.3); padding: 8px; border-radius: 6px; margin-top: 8px; font-size: 12px; }
         .result-item { margin: 6px 0; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
         .copy-btn { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; padding: 2px 6px; font-size: 11px; border-radius: 4px; cursor: pointer; }
-        
-        .hidden { display: none; }
         
         /* Estilos del Historial */
         .history-list { width: 100%; margin-top: 10px; }
@@ -117,42 +116,35 @@
         .status-win { color: #56d364; font-weight: bold; }
         .status-loss { color: #ff7b72; font-weight: bold; }
         .status-pending { color: #e3b341; font-weight: bold; }
+        .text-loss { color: #ff7b72; font-weight: bold; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h2>Calculadora de Arbitraje</h2>
+    <h2>Calculadora Fútbol G1 / G2</h2>
     
-    <!-- Balance Acumulado -->
     <div class="stats-box">
         <span>Banca Real Neto: <b id="stat-banca">0.00</b></span>
         <span>Apuestas Activas: <b id="stat-activas" style="color:#e3b341;">0</b></span>
     </div>
-    
-    <label for="tipoMercado">Tipo de Mercado:</label>
-    <select id="tipoMercado" onchange="ajustarCampos()">
-        <option value="2vias">2 Opciones (Tenis, Basket, Sin Empate, Totales)</option>
-        <option value="3vias">3 Opciones (Fútbol 1X2 - Local, Empate, Vis.)</option>
-        <option value="doble">Doble Oportunidad combinada</option>
-    </select>
 
-    <label for="presupuesto">Presupuesto Total:</label>
+    <label for="presupuesto">Presupuesto para (G1 y G2):</label>
     <input type="number" id="presupuesto" step="any" inputmode="decimal" placeholder="Ej: 3">
 
-    <div id="grupo-c1">
-        <label id="lbl-c1" for="c1">Cuota Opción 1 (G1 / Más):</label>
+    <div>
+        <label for="c1">Cuota Gana Local (G1):</label>
         <input type="number" id="c1" step="any" inputmode="decimal">
     </div>
 
-    <div id="grupo-c2">
-        <label id="lbl-c2" for="c2">Cuota Opción 2 (G2 / Menos):</label>
+    <div>
+        <label for="c2">Cuota Gana Visitante (G2):</label>
         <input type="number" id="c2" step="any" inputmode="decimal">
     </div>
 
-    <div id="grupo-c3" class="hidden">
-        <label id="lbl-c3" for="c3">Cuota Opción 3 (Empate X):</label>
-        <input type="number" id="c3" step="any" inputmode="decimal">
+    <div>
+        <label for="c3">Cuota Empate (X) - Opcional para análisis:</label>
+        <input type="number" id="c3" step="any" inputmode="decimal" placeholder="Deja vacío o pon la cuota de la X">
     </div>
 
     <button class="button btn-calc" onclick="calcularArbitraje()">Calcular Distribución</button>
@@ -171,94 +163,88 @@ document.addEventListener("DOMContentLoaded", () => {
     actualizarPantallaHistorial();
 });
 
-function ajustarCampos() {
-    const mercado = document.getElementById('tipoMercado').value;
-    const g3 = document.getElementById('grupo-c3');
-    const lbl1 = document.getElementById('lbl-c1');
-    const lbl2 = document.getElementById('lbl-c2');
-    document.getElementById('resultado').style.display = "none";
-    document.getElementById('btnGuardar').style.display = "none";
-
-    if (mercado === "3vias") {
-        g3.classList.remove('hidden');
-        lbl1.innerText = "Cuota Gana Local (G1):";
-        lbl2.innerText = "Cuota Gana Visitante (G2):";
-    } else if (mercado === "doble") {
-        g3.classList.add('hidden');
-        lbl1.innerText = "Cuota Opción Doble:";
-        lbl2.innerText = "Cuota Opción Simple contraria:";
-    } else {
-        g3.classList.add('hidden');
-        lbl1.innerText = "Cuota Opción 1 (G1 / Más):";
-        lbl2.innerText = "Cuota Opción 2 (G2 / Menos):";
-    }
-}
-
 function calcularArbitraje() {
-    const mercado = document.getElementById('tipoMercado').value;
     const P = parseFloat(document.getElementById('presupuesto').value);
     const C1 = parseFloat(document.getElementById('c1').value);
     const C2 = parseFloat(document.getElementById('c2').value);
-    const C3 = parseFloat(document.getElementById('c3').value);
+    const C3 = parseFloat(document.getElementById('c3').value); // Puede ser NaN si está vacío
     const resultDiv = document.getElementById('resultado');
     const btnGuardar = document.getElementById('btnGuardar');
 
-    if (isNaN(P) || isNaN(C1) || isNaN(C2) || P <= 0 || C1 <= 0 || C2 <= 0 || (mercado === "3vias" && (isNaN(C3) || C3 <= 0))) {
+    if (isNaN(P) || isNaN(C1) || isNaN(C2) || P <= 0 || C1 <= 0 || C2 <= 0) {
         resultDiv.className = "result-box danger";
         resultDiv.style.display = "block";
         btnGuardar.style.display = "none";
-        resultDiv.innerHTML = "<b>Error:</b> Llena todos los campos con números mayores a 0.";
+        resultDiv.innerHTML = "<b>Error:</b> Llena el Presupuesto, G1 y G2 con números mayores a 0.";
         return;
     }
 
-    let M = (mercado === "3vias") ? ((1 / C1) + (1 / C2) + (1 / C3)) : ((1 / C1) + (1 / C2));
+    // El cálculo del dinero se hace EXCLUSIVAMENTE entre G1 y G2
+    let M = (1 / C1) + (1 / C2);
 
     if (M >= 1) {
         resultDiv.className = "result-box danger";
         resultDiv.style.display = "block";
         btnGuardar.style.display = "none";
         const perdida = P - (P / M);
-        resultDiv.innerHTML = `<b>❌ RECHAZADO:</b> El margen es ${M.toFixed(3)}. Perderás <span class='text-loss'>-${perdida.toFixed(2)}</span> sin importar el resultado.`;
+        resultDiv.innerHTML = `<b>❌ RECHAZADO:</b> El margen G1/G2 es ${M.toFixed(3)}. Perderás <span class='text-loss'>-${perdida.toFixed(2)}</span> en este cruce directo.`;
         return;
     }
 
-    let a1 = 0, a2 = 0, a3 = 0, retorno = 0;
-    if (mercado === "3vias") {
-        a1 = (P * (1 / C1)) / M;
-        a2 = (P * (1 / C2)) / M;
-        a3 = P - a1 - a2;
-        retorno = a1 * C1;
-    } else {
-        a2 = (P * (1 / C2)) / M;
-        a1 = P - a2;
-        retorno = a1 * C1;
-    }
+    let a1 = (P * (1 / C2)) / M;
+    let a2 = P - a1;
+    let retornoEsperado = a1 * C1;
+    let gananciaNeta = retornoEsperado - P;
 
-    const ganancia = retorno - P;
     resultDiv.className = "result-box success";
     resultDiv.style.display = "block";
     btnGuardar.style.display = "block";
 
     let html = `
-        <div class="result-item"><span><b>Poner a Opción 1:</b> ${a1.toFixed(2)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText('${a1.toFixed(2)}')">Copiar</button></div>
-        <div class="result-item"><span><b>Poner a Opción 2:</b> ${a2.toFixed(2)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText('${a2.toFixed(2)}')">Copiar</button></div>
-    `;
-    if (mercado === "3vias") {
-        html += `<div class="result-item"><span><b>Poner a Opción 3 (X):</b> ${a3.toFixed(2)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText('${a3.toFixed(2)}')">Copiar</button></div>`;
-    }
-    html += `
+        <div class="result-item"><span><b>Apostar a G1 (Local):</b> ${a1.toFixed(2)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText('${a1.toFixed(2)}')">Copiar</button></div>
+        <div class="result-item"><span><b>Apostar a G2 (Visitante):</b> ${a2.toFixed(2)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText('${a2.toFixed(2)}')">Copiar</button></div>
         <hr style="border:0; border-top:1px solid rgba(240,246,252,0.1); margin:8px 0;">
-        <div class="result-item"><span><b>Ganancia Neta Esperada:</b> <b>+${ganancia.toFixed(2)}</b></span></div>
+        <div class="result-item"><span><b>Si gana cualquiera:</b> <b>+${gananciaNeta.toFixed(2)}</b></span></div>
     `;
+
+    // Análisis inteligente del Empate (X) si el usuario puso la cuota
+    if (!isNaN(C3) && C3 > 0) {
+        // Cuánto costaría cubrir el presupuesto entero (P) usando la cuota del empate
+        let seguroEmpate = P / C3;
+        
+        if (seguroEmpate < gananciaNeta) {
+            let gananciaConSeguro = gananciaNeta - seguroEmpate;
+            html += `
+                <div class="info-box" style="background-color: rgba(56, 139, 253, 0.15); color: #58a6ff; border: 1px solid #388bfd;">
+                    🛡️ <b>¡COBERTURA DISPONIBLE!</b><br>
+                    Si pones <b>${seguroEmpate.toFixed(2)} USDT</b> al Empate (X), si quedan tablas recuperas tus ${P.toFixed(2)} completos.<br>
+                    Tu ganancia neta total pase lo que pase bajará a: <b>+${gananciaConSeguro.toFixed(2)} USDT</b>.
+                </div>
+            `;
+        } else {
+            html += `
+                <div class="info-box" style="background-color: rgba(248, 81, 73, 0.1); color: #ff7b72; border: 1px solid rgba(248, 81, 73, 0.3);">
+                    ⚠️ <b>ALERTA DE EMPATE:</b><br>
+                    La cuota de la X (${C3}) es muy baja. Cubrirla cuesta ${seguroEmpate.toFixed(2)} USDT, lo cual se come toda tu ganancia. Si hay empate y no la juegas, perderás los <span class="text-loss">-${P.toFixed(2)}</span>.
+                </div>
+            `;
+        }
+    } else {
+        html += `
+            <div class="info-box">
+                ℹ️ No pusiste cuota de Empate. Si el juego queda igualado, perderás los <span class="text-loss">-${P.toFixed(2)}</span>.
+            </div>
+        `;
+    }
+
     resultDiv.innerHTML = html;
 
     ultimaApuestaCalculada = {
         id: Date.now(),
-        tipo: mercado,
         presupuesto: P,
         cuotas: { c1: C1, c2: C2, c3: C3 },
-        apuestas: { a1, a2, a3 },
-        gananciaEsperada: ganancia,
+        apuestas: { a1, a2 },
+        gananciaEsperada: gananciaNeta,
         estado: "Pendiente",
         resultadoReal: null
     };
@@ -306,7 +292,7 @@ function actualizarPantallaHistorial() {
     contenedor.innerHTML = "";
 
     if (historial.length === 0) {
-        contenedor.innerHTML = "<p style='text-align:center; color:#8b949e; font-size:13px;'>No hay apuestas registradas.</p>";
+        contenedor.innerHTML = "<p style='text-align:center; color:#8b949e; font-size:13px;'>No hay operaciones en el historial.</p>";
         document.getElementById("stat-banca").innerText = "0.00";
         document.getElementById("stat-activas").innerText = "0";
         return;
@@ -324,9 +310,8 @@ function actualizarPantallaHistorial() {
                 balanceItem = (item.apuestas.a1 * item.cuotas.c1) - item.presupuesto;
             } else if (item.resultadoReal === "op2") {
                 balanceItem = (item.apuestas.a2 * item.cuotas.c2) - item.presupuesto;
-            } else if (item.resultadoReal === "op3" && item.tipo === "3vias") {
-                balanceItem = (item.apuestas.a3 * item.cuotas.c3) - item.presupuesto;
             } else {
+                // Perdió porque quedó en empate y no estaba cubierto en el cálculo base
                 balanceItem = -item.presupuesto;
             }
             
@@ -342,28 +327,27 @@ function actualizarPantallaHistorial() {
         const div = document.createElement("div");
         div.className = "history-item";
         
-        let subDetalle = item.tipo === "3vias" 
-            ? `Op1: ${item.apuestas.a1.toFixed(2)} | Op2: ${item.apuestas.a2.toFixed(2)} | X: ${item.apuestas.a3.toFixed(2)}`
-            : `Op1: ${item.apuestas.a1.toFixed(2)} | Op2: ${item.apuestas.a2.toFixed(2)}`;
+        let subDetalle = `G1: ${item.apuestas.a1.toFixed(2)} | G2: ${item.apuestas.a2.toFixed(2)}`;
 
         let zonaAccion = "";
         if (item.estado === "Pendiente") {
             zonaAccion = `
                 <div class="settle-zone">
-                    <span style="display:block; width:100%; font-size:11px; margin-bottom:2px; color:#8b949e;">Marcar resultado real (Cierra y suma a Banca):</span>
-                    <button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op1')">Opción 1</button>
-                    <button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op2')">Opción 2</button>
-                    ${item.tipo === "3vias" ? `<button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op3')">Empate</button>` : `<button class="settle-btn" style="color:#ff7b72;" onclick="liquidarApuesta(${item.id}, 'fallo')">Otro</button>`}
+                    <span style="display:block; width:100%; font-size:11px; margin-bottom:2px; color:#8b949e;">¿Quién ganó al final?</span>
+                    <button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op1')">G1 (Local)</button>
+                    <button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op2')">G2 (Vis.)</button>
+                    <button class="settle-btn" style="color:#ff7b72;" onclick="liquidarApuesta(${item.id}, 'empate')">Empate (X)</button>
                 </div>
             `;
         }
 
         div.innerHTML = `
             <div class="item-header">
-                <span>Inversión: ${item.presupuesto.toFixed(2)}</span>
-                <span style="color: #8b949e;">Esp. +${item.gananciaEsperada.toFixed(2)}</span>
+                <span>Presupuesto G1/G2: ${item.presupuesto.toFixed(2)}</span>
+                <span style="color: #8b949e;">Ganancia: +${item.gananciaExpected ? item.gananciaExpected.toFixed(2) : item.gananciaEsperada.toFixed(2)}</span>
             </div>
             <div><b>Distribución:</b> ${subDetalle}</div>
+            ${!isNaN(item.cuotas.c3) && item.cuotas.c3 > 0 ? `<div style="color:#8b949e; font-size:11px; margin-top:2px;">Cuota X guardada: ${item.cuotas.c3}</div>` : ''}
             <div style="margin-top: 4px; display:flex; justify-content:space-between; align-items:center;">
                 <span><b>Estado:</b> ${textoEstado}</span>
                 <button class="btn-delete" onclick="eliminarApuesta(${item.id})">Eliminar</button>

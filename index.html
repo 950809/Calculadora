@@ -3,180 +3,412 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora de Arbitraje Pro</title>
+    <title>Calculadora y Gestor de Arbitraje Pro</title>
     <style>
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
             background-color: #0d1117;
             color: #c9d1d9;
             padding: 15px;
             margin: 0;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
             min-height: 100vh;
             box-sizing: border-box;
         }
         .container {
             width: 100%;
-            max-width: 420px;
+            max-width: 440px;
             background: #161b22;
-            padding: 25px;
+            padding: 20px;
             border-radius: 12px;
             border: 1px solid #30363d;
             box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            box-sizing: border-box;
         }
-        h2 {
+        h2, h3 {
             text-align: center;
             color: #58a6ff;
-            margin-top: 0;
-            margin-bottom: 20px;
-            font-size: 22px;
+            margin: 0 0 15px 0;
         }
+        h2 { font-size: 20px; }
+        h3 { font-size: 18px; margin-top: 25px; border-top: 1px solid #30363d; padding-top: 15px; }
+        
+        .stats-box {
+            background: #21262d;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 15px;
+        }
+        .stats-box span b { color: #56d364; }
+
         label {
             font-weight: 600;
             display: block;
-            margin-top: 15px;
+            margin-top: 12px;
             color: #8b949e;
-            font-size: 14px;
+            font-size: 13px;
         }
-        input {
+        select, input {
             width: 100%;
-            padding: 12px;
-            margin-top: 6px;
+            padding: 10px;
+            margin-top: 5px;
             box-sizing: border-box;
             background-color: #21262d;
             border: 1px solid #30363d;
             border-radius: 6px;
             color: #f0f6fc;
-            font-size: 16px;
+            font-size: 15px;
         }
-        input:focus {
-            outline: none;
-            border-color: #58a6ff;
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            margin-top: 12px;
+            background: rgba(88, 166, 255, 0.05);
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px dashed rgba(88, 166, 255, 0.2);
+        }
+        .checkbox-container input {
+            width: auto;
+            margin: 0 10px 0 0;
+            transform: scale(1.2);
         }
         button {
             width: 100%;
-            background-color: #238636;
             color: white;
-            padding: 14px;
+            padding: 12px;
             border: none;
             border-radius: 6px;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: bold;
-            margin-top: 20px;
+            margin-top: 15px;
             cursor: pointer;
-            transition: background 0.2s;
         }
-        button:hover {
-            background-color: #2ea44f;
-        }
+        .btn-calc { background-color: #238636; }
+        .btn-calc:hover { background-color: #2ea44f; }
+        .btn-save { background-color: #1f6feb; display: none; margin-top: 10px; }
+        .btn-save:hover { background-color: #388bfd; }
+        
         .result-box {
-            margin-top: 20px;
-            padding: 15px;
+            margin-top: 15px;
+            padding: 12px;
             border-radius: 6px;
             display: none;
         }
-        .success {
-            background-color: rgba(35, 134, 54, 0.15);
-            color: #56d364;
-            border: 1px solid rgba(35, 134, 54, 0.4);
-        }
-        .danger {
-            background-color: rgba(248, 81, 73, 0.15);
-            color: #ff7b72;
-            border: 1px solid rgba(248, 81, 73, 0.4);
-        }
-        .result-item {
-            margin: 10px 0;
-            font-size: 16px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .copy-btn {
-            background: #21262d;
+        .success { background-color: rgba(35, 134, 54, 0.12); color: #56d364; border: 1px solid rgba(35, 134, 54, 0.3); }
+        .danger { background-color: rgba(248, 81, 73, 0.12); color: #ff7b72; border: 1px solid rgba(248, 81, 73, 0.3); }
+        .result-item { margin: 6px 0; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+        .copy-btn { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; padding: 2px 6px; font-size: 11px; border-radius: 4px; cursor: pointer; }
+        
+        .hidden { display: none; }
+        
+        /* Estilos del Historial */
+        .history-list { width: 100%; margin-top: 10px; }
+        .history-item {
+            background: #161b22;
             border: 1px solid #30363d;
-            color: #c9d1d9;
-            padding: 4px 8px;
-            font-size: 12px;
-            border-radius: 4px;
-            cursor: pointer;
-            width: auto;
-            margin: 0;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            position: relative;
         }
-        .copy-btn:hover {
-            background: #30363d;
-        }
+        .item-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 6px; border-bottom: 1px solid #21262d; padding-bottom: 4px; }
+        .badge-test { background: #8b949e; color: #0d1117; padding: 1px 4px; border-radius: 4px; font-size: 10px; }
+        .badge-live { background: #238636; color: white; padding: 1px 4px; border-radius: 4px; font-size: 10px; }
+        
+        .settle-zone { margin-top: 8px; display: flex; gap: 5px; flex-wrap: wrap; }
+        .settle-btn { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; padding: 4px 8px; font-size: 11px; border-radius: 4px; cursor: pointer; flex: 1; text-align: center; }
+        .settle-btn:hover { background: #30363d; }
+        
+        .btn-delete { background: #da3637; border: none; color: white; padding: 4px 8px; font-size: 11px; border-radius: 4px; cursor: pointer; }
+        .btn-delete:hover { background: #f85149; }
+        
+        .status-win { color: #56d364; font-weight: bold; }
+        .status-loss { color: #ff7b72; font-weight: bold; }
+        .status-pending { color: #e3b341; font-weight: bold; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h2>Calculadora de Apuestas</h2>
+    <h2>Calculadora de Arbitraje</h2>
     
-    <label for="presupuesto">Presupuesto Total (USDT / TRX):</label>
+    <div class="stats-box">
+        <span>Banca Real Neto: <b id="stat-banca">0.00</b></span>
+        <span>Apuestas Activas: <b id="stat-activas" style="color:#e3b341;">0</b></span>
+    </div>
+    
+    <label for="tipoMercado">Tipo de Mercado:</label>
+    <select id="tipoMercado" onchange="ajustarCampos()">
+        <option value="2vias">2 Opciones (Tenis, Basket, Sin Empate, Totales)</option>
+        <option value="3vias">3 Opciones (Fútbol 1X2 - Local, Empate, Vis.)</option>
+        <option value="doble">Doble Oportunidad combinada</option>
+    </select>
+
+    <label for="presupuesto">Presupuesto Total:</label>
     <input type="number" id="presupuesto" step="any" inputmode="decimal" placeholder="Ej: 3">
 
-    <label for="g1">Cuota Equipo 1 (G1):</label>
-    <input type="number" id="g1" step="any" inputmode="decimal" placeholder="Ej: 2.025">
+    <div id="grupo-c1">
+        <label id="lbl-c1" for="c1">Cuota Opción 1 (G1 / Más):</label>
+        <input type="number" id="c1" step="any" inputmode="decimal">
+    </div>
 
-    <label for="g2">Cuota Equipo 2 (G2):</label>
-    <input type="number" id="g2" step="any" inputmode="decimal" placeholder="Ej: 4.02">
+    <div id="grupo-c2">
+        <label id="lbl-c2" for="c2">Cuota Opción 2 (G2 / Menos):</label>
+        <input type="number" id="c2" step="any" inputmode="decimal">
+    </div>
 
-    <button onclick="calcularApuesta()">Calcular Distribución</button>
+    <div id="grupo-c3" class="hidden">
+        <label id="lbl-c3" for="c3">Cuota Opción 3 (Empate X):</label>
+        <input type="number" id="c3" step="any" inputmode="decimal">
+    </div>
+
+    <div class="checkbox-container">
+        <input type="checkbox" id="modoPrueba">
+        <label for="modoPrueba" style="margin:0; display:inline; color:#58a6ff; font-size:14px; cursor:pointer;">🧪 Activar Modo Prueba (Simulación)</label>
+    </div>
+
+    <button class="button btn-calc" onclick="calcularArbitraje()">Calcular Distribución</button>
 
     <div id="resultado" class="result-box"></div>
+    <button id="btnGuardar" class="button btn-save" onclick="guardarApuesta()">Registrar en Historial</button>
+
+    <h3>Historial de Operaciones</h3>
+    <div id="historial" class="history-list"></div>
 </div>
 
 <script>
-function calcularApuesta() {
-    const P = parseFloat(document.getElementById('presupuesto').value);
-    const G1 = parseFloat(document.getElementById('g1').value);
-    const G2 = parseFloat(document.getElementById('g2').value);
-    const resultDiv = document.getElementById('resultado');
+// Memoria temporal de la última apuesta válida calculada
+let ultimaApuestaCalculada = null;
 
-    if (isNaN(P) || isNaN(G1) || isNaN(G2) || P <= 0 || G1 <= 0 || G2 <= 0) {
+// Cargar historial al abrir la página
+document.addEventListener("DOMContentLoaded", () => {
+    actualizarPantallaHistorial();
+});
+
+function ajustarCampos() {
+    const mercado = document.getElementById('tipoMercado').value;
+    const g3 = document.getElementById('grupo-c3');
+    const lbl1 = document.getElementById('lbl-c1');
+    const lbl2 = document.getElementById('lbl-c2');
+    document.getElementById('resultado').style.display = "none";
+    document.getElementById('btnGuardar').style.display = "none";
+
+    if (mercado === "3vias") {
+        g3.classList.remove('hidden');
+        lbl1.innerText = "Cuota Gana Local (G1):";
+        lbl2.innerText = "Cuota Gana Visitante (G2):";
+    } else if (mercado === "doble") {
+        g3.classList.add('hidden');
+        lbl1.innerText = "Cuota Opción Doble:";
+        lbl2.innerText = "Cuota Opción Simple contraria:";
+    } else {
+        g3.classList.add('hidden');
+        lbl1.innerText = "Cuota Opción 1 (G1 / Más):";
+        lbl2.innerText = "Cuota Opción 2 (G2 / Menos):";
+    }
+}
+
+function calcularArbitraje() {
+    const mercado = document.getElementById('tipoMercado').value;
+    const P = parseFloat(document.getElementById('presupuesto').value);
+    const C1 = parseFloat(document.getElementById('c1').value);
+    const C2 = parseFloat(document.getElementById('c2').value);
+    const C3 = parseFloat(document.getElementById('c3').value);
+    const esPrueba = document.getElementById('modoPrueba').checked;
+    const resultDiv = document.getElementById('resultado');
+    const btnGuardar = document.getElementById('btnGuardar');
+
+    if (isNaN(P) || isNaN(C1) || isNaN(C2) || P <= 0 || C1 <= 0 || C2 <= 0 || (mercado === "3vias" && (isNaN(C3) || C3 <= 0))) {
         resultDiv.className = "result-box danger";
         resultDiv.style.display = "block";
-        resultDiv.innerHTML = "<b>Error:</b> Ingresa números válidos mayores a 0.";
+        btnGuardar.style.display = "none";
+        resultDiv.innerHTML = "<b>Error:</b> Llena todos los campos con números mayores a 0.";
         return;
     }
 
-    const M = (1 / G1) + (1 / G2);
+    let M = (mercado === "3vias") ? ((1 / C1) + (1 / C2) + (1 / C3)) : ((1 / C1) + (1 / C2));
 
     if (M >= 1) {
         resultDiv.className = "result-box danger";
         resultDiv.style.display = "block";
-        resultDiv.innerHTML = `
-            <b>¡ALERTA! NO APOSTAR:</b><br>
-            El margen es de <b>${M.toFixed(3)}</b> (debe ser menor a 1.00). 
-            Esta combinación genera pérdidas aseguradas.
-        `;
+        btnGuardar.style.display = "none";
+        const perdida = P - (P / M);
+        resultDiv.innerHTML = `<b>❌ RECHAZADO:</b> El margen es ${M.toFixed(3)}. Perderás <span class='text-loss'>-${perdida.toFixed(2)}</span> sin importar el resultado.`;
         return;
     }
 
-    const apuestaG2 = (P * (1 / G2)) / M;
-    const apuestaG1 = P - apuestaG2;
+    let a1 = 0, a2 = 0, a3 = 0, retorno = 0;
+    if (mercado === "3vias") {
+        a1 = (P * (1 / C1)) / M;
+        a2 = (P * (1 / C2)) / M;
+        a3 = P - a1 - a2;
+        retorno = a1 * C1;
+    } else {
+        a2 = (P * (1 / C2)) / M;
+        a1 = P - a2;
+        retorno = a1 * C1;
+    }
 
-    const retornoG1 = apuestaG1 * G1;
-    const gananciaLimpia = retornoG1 - P;
-
+    const ganancia = retorno - P;
     resultDiv.className = "result-box success";
     resultDiv.style.display = "block";
-    resultDiv.innerHTML = `
-        <div class="result-item">
-            <span><b>Apuesta G1:</b> ${apuestaG1.toFixed(2)}</span>
-            <button class="copy-btn" onclick="navigator.clipboard.writeText('${apuestaG1.toFixed(2)}')">Copiar</button>
-        </div>
-        <div class="result-item">
-            <span><b>Apuesta G2:</b> ${apuestaG2.toFixed(2)}</span>
-            <button class="copy-btn" onclick="navigator.clipboard.writeText('${apuestaG2.toFixed(2)}')">Copiar</button>
-        </div>
-        <hr style="border:0; border-top: 1px solid rgba(240,246,252,0.1); margin:12px 0;">
-        <div class="result-item"><span><b>Retorno Total:</b> ~${retornoG1.toFixed(2)}</span></div>
-        <div class="result-item"><span><b>Ganancia Neta:</b> +${gananciaLimpia.toFixed(2)}</span></div>
+    btnGuardar.style.display = "block";
+
+    let html = `
+        <div class="result-item"><span><b>Poner a Opción 1:</b> ${a1.toFixed(2)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText('${a1.toFixed(2)}')">Copiar</button></div>
+        <div class="result-item"><span><b>Poner a Opción 2:</b> ${a2.toFixed(2)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText('${a2.toFixed(2)}')">Copiar</button></div>
     `;
+    if (mercado === "3vias") {
+        html += `<div class="result-item"><span><b>Poner a Opción 3 (X):</b> ${a3.toFixed(2)}</span><button class="copy-btn" onclick="navigator.clipboard.writeText('${a3.toFixed(2)}')">Copiar</button></div>`;
+    }
+    html += `
+        <hr style="border:0; border-top:1px solid rgba(240,246,252,0.1); margin:8px 0;">
+        <div class="result-item"><span><b>Ganancia Neta Esperada:</b> <b>+${ganancia.toFixed(2)}</b></span></div>
+    `;
+    resultDiv.innerHTML = html;
+
+    // Guardar estructura temporalmente
+    ultimaApuestaCalculada = {
+        id: Date.now(),
+        tipo: mercado,
+        presupuesto: P,
+        cuotas: { c1: C1, c2: C2, c3: C3 },
+        apuestas: { a1, a2, a3 },
+        gananciaEsperada: ganancia,
+        esPrueba: esPrueba,
+        estado: "Pendiente", // Ganó Opcion 1, Ganó Opcion 2, Ganó Opcion 3, Empate Perdido
+        resultadoReal: null
+    };
+}
+
+function guardarApuesta() {
+    if (!ultimaApuestaCalculada) return;
+    
+    let historial = JSON.parse(localStorage.getItem("historial_apuestas")) || [];
+    historial.unshift(ultimaApuestaCalculada);
+    localStorage.setItem("historial_apuestas", JSON.stringify(historial));
+    
+    ultimaApuestaCalculada = null;
+    document.getElementById('resultado').style.display = "none";
+    document.getElementById('btnGuardar').style.display = "none";
+    
+    actualizarPantallaHistorial();
+}
+
+function liquidarApuesta(id, opcionGanadora) {
+    let historial = JSON.parse(localStorage.getItem("historial_apuestas")) || [];
+    let item = historial.find(x => x.id === id);
+    
+    if (item && item.estado === "Pendiente") {
+        item.estado = "Finalizado";
+        item.resultadoReal = opcionGanadora;
+        localStorage.setItem("historial_apuestas", JSON.stringify(historial));
+        actualizarPantallaHistorial();
+    }
+}
+
+function eliminarApuesta(id) {
+    let historial = JSON.parse(localStorage.getItem("historial_apuestas")) || [];
+    historial = historial.filter(x => x.id !== id);
+    localStorage.setItem("historial_apuestas", JSON.stringify(historial));
+    actualizarPantallaHistorial();
+}
+
+function actualizarPantallaHistorial() {
+    const historial = JSON.parse(localStorage.getItem("historial_apuestas")) || [];
+    const contenedor = document.getElementById("historial");
+    
+    let bancaReal = 0;
+    let activas = 0;
+    contenedor.innerHTML = "";
+
+    if (historial.length === 0) {
+        contenedor.innerHTML = "<p style='text-align:center; color:#8b949e; font-size:13px;'>No hay apuestas registradas.</p>";
+        document.getElementById("stat-banca").innerText = "0.00";
+        document.getElementById("stat-activas").innerText = "0";
+        return;
+    }
+
+    historial.forEach(item => {
+        let textoEstado = "";
+        let balanceItem = 0;
+
+        if (item.estado === "Pendiente") {
+            textoEstado = "<span class='status-pending'>Pendiente de Juego</span>";
+            if (!item.esPrueba) activas++;
+        } else {
+            // Calcular balance real neto final
+            if (item.esPrueba) {
+                textoEstado = `<span class='status-win'>Finalizado (Simulación)</span>`;
+                balanceItem = 0; // Al ser prueba no suma al balance
+            } else {
+                // Lógica de liquidación real
+                if (item.resultadoReal === "op1") {
+                    balanceItem = (item.apuestas.a1 * item.cuotas.c1) - item.presupuesto;
+                } else if (item.resultadoReal === "op2") {
+                    balanceItem = (item.apuestas.a2 * item.cuotas.c2) - item.presupuesto;
+                } else if (item.resultadoReal === "op3" && item.tipo === "3vias") {
+                    balanceItem = (item.apuestas.a3 * item.cuotas.c3) - item.presupuesto;
+                } else {
+                    // Si cayó un resultado no cubierto (ejemplo: empate en mercado 2vias)
+                    balanceItem = -item.presupuesto;
+                }
+                
+                bancaReal += balanceItem;
+                
+                if (balanceItem >= 0) {
+                    textoEstado = `<span class='status-win'>Ganado (+${balanceItem.toFixed(2)})</span>`;
+                } else {
+                    textoEstado = `<span class='status-loss'>Perdido (${balanceItem.toFixed(2)})</span>`;
+                }
+            }
+        }
+
+        const div = document.createElement("div");
+        div.className = "history-item";
+        
+        let subDetalle = item.tipo === "3vias" 
+            ? `Op1: ${item.apuestas.a1.toFixed(2)} | Op2: ${item.apuestas.a2.toFixed(2)} | X: ${item.apuestas.a3.toFixed(2)}`
+            : `Op1: ${item.apuestas.a1.toFixed(2)} | Op2: ${item.apuestas.a2.toFixed(2)}`;
+
+        let zonaAccion = "";
+        if (item.estado === "Pendiente") {
+            zonaAccion = `
+                <div class="settle-zone">
+                    <span style="display:block; width:100%; font-size:11px; margin-bottom:2px; color:#8b949e;">¿Quién ganó en el juego real?</span>
+                    <button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op1')">Opción 1</button>
+                    <button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op2')">Opción 2</button>
+                    ${item.tipo === "3vias" ? `<button class="settle-btn" onclick="liquidarApuesta(${item.id}, 'op3')">Empate</button>` : `<button class="settle-btn" style="color:#ff7b72;" onclick="liquidarApuesta(${item.id}, 'fallo')">Otro (Empate)</button>`}
+                </div>
+            `;
+        }
+
+        div.innerHTML = `
+            <div class="item-header">
+                <span>Inversión: ${item.presupuesto.toFixed(2)}</span>
+                <span class="${item.esPrueba ? 'badge-test' : 'badge-live'}">${item.esPrueba ? 'PRUEBA' : 'REAL'}</span>
+            </div>
+            <div><b>Distribución:</b> ${subDetalle}</div>
+            <div style="margin-top: 4px; display:flex; justify-content:space-between; align-items:center;">
+                <span><b>Estado:</b> ${textoEstado}</span>
+                <button class="btn-delete" onclick="eliminarApuesta(${item.id})">Eliminar</button>
+            </div>
+            ${zonaAccion}
+        `;
+        contenedor.appendChild(div);
+    });
+
+    // Actualizar caja superior de estadísticas globales
+    document.getElementById("stat-banca").innerText = bancaReal.toFixed(2);
+    document.getElementById("stat-activas").innerText = activas;
 }
 </script>
 
